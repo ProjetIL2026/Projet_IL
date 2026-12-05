@@ -9,6 +9,7 @@ const bdd = require('./bdd');
 const io = new Server(server);
 const utilisateurRoutes = require('./routes/utilisateurRoutes');
 const salonRoutes = require('./routes/salonRoutes');
+const adminRoutes = require('./routes/adminRoutes')
 const initSocket = require('./socket');
 
 app.use(express.json());
@@ -28,6 +29,7 @@ app.get('/api/bdd/status', async (req, res) => {
 
 app.use('/api/users', utilisateurRoutes);
 app.use('/api/salons', salonRoutes);
+app.use('/api/admin', adminRoutes);
 
 app.use((err, req, res, next) => {
     console.error(err);

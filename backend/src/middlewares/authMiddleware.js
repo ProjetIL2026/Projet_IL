@@ -49,3 +49,10 @@ module.exports.requireRegistered = (req, res, next) => {
   }
   next();
 };
+
+module.exports.requireAdmin = (req, res, next) => {
+  if(req.user && !req.user.est_admin){
+    return res.status(403).json({message : "Accès refusé : un compte administrateur est requis."});
+  }
+  next();
+};

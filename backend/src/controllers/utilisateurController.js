@@ -90,7 +90,7 @@ exports.login = async (req, res, next) => {
 exports.getProfile = async (req, res, next) => {
   try{
     const [users] = await bdd.query('SELECT utilisateur_id, pseudo, email, est_admin FROM utilisateur WHERE utilisateur_id = ?', [req.user.utilisateur_id]);
-    if (users.length === 0){
+    if(users.length === 0){
       return res.status(404).json({message: "Utilisateur introuvable."});
     }
     return res.json(users[0]);
