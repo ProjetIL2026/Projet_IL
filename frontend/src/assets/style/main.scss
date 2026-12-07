@@ -382,11 +382,6 @@ body {
 
 
 // ADMIN
-.admin-sidebar {
-  width: 250px;
-  min-width: 250px;
-  background-color: #0c0c0e;
-}
 
 .admin-nav-link {
   display: flex;
@@ -409,5 +404,45 @@ body {
     color: #ffffff;
     background-color: rgba($primary, 0.2);
     border: 1px solid rgba($primary, 0.35);
+  }
+}
+
+// Admin
+.admin-sidebar {
+  --bs-offcanvas-width: 250px;
+  --bs-offcanvas-bg: #0c0c0e;
+  width: 250px;
+  min-width: 250px;
+  background-color: #0c0c0e;
+
+  @media (min-width: 992px) {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
+}
+
+.min-w-0 {
+  min-width: 0;
+}
+
+.admin-table {
+  --bs-table-bg: transparent;
+  --bs-table-hover-bg: rgba(255, 255, 255, 0.03);
+  --bs-table-border-color: #{$border-subtle};
+
+  th, td {
+    white-space: nowrap;
+  }
+
+  th {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #71717a;
+    font-weight: 600;
+    padding-top: 0.85rem;
+    padding-bottom: 0.85rem;
+    background-color: rgba(255, 255, 255, 0.02);
   }
 }

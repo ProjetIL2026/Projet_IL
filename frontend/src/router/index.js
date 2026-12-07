@@ -17,6 +17,7 @@ import LegalView from '../views/front/LegalView.vue'
 
 //views back
 import AdminUsersView from '../views/back/AdminUsersView.vue'
+import AdminRoomsView from '../views/back/AdminRoomsView.vue'
 
 const routes = [
   {
@@ -72,12 +73,14 @@ const routes = [
       {
         path: 'mes-salons',
         name: 'my-rooms',
-        component: MesSalonsView
+        component: MesSalonsView,
+        meta: { title: 'Mes salons' }
       },
       {
         path: 'parametres',
         name: 'settings',
-        component: SettingsView
+        component: SettingsView,
+        meta: { title: 'Paramètres' }
       }
     ]
   },
@@ -91,6 +94,12 @@ const routes = [
         component: AdminUsersView,
         meta: { title: 'Utilisateurs' }
       },
+      {
+        path: 'salons',
+        name: 'admin-rooms',
+        component: AdminRoomsView,
+        meta: { title: 'Salons' }
+      }
     ]
   }
 ]
