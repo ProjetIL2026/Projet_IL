@@ -378,3 +378,36 @@ body {
 .salon-code-spacing {
   letter-spacing: 0.16em;
 }
+
+
+
+// ADMIN
+.admin-sidebar {
+  width: 250px;
+  min-width: 250px;
+  background-color: #0c0c0e;
+}
+
+.admin-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  color: #a1a1aa;
+  text-decoration: none;
+  font-size: 0.875rem;
+  font-weight: 500;
+  padding: 0.65rem 0.85rem;
+  border-radius: 0.65rem;
+  transition: all 0.15s ease;
+
+  &:hover {
+    color: #ffffff;
+    background-color: #18181b;
+  }
+
+  &.active {
+    color: #ffffff;
+    background-color: rgba($primary, 0.2);
+    border: 1px solid rgba($primary, 0.35);
+  }
+}

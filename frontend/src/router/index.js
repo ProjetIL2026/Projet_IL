@@ -1,10 +1,22 @@
 import { createRouter, createWebHistory } from 'vue-router'
+
+//layout
 import MainLayout from '../layouts/MainLayout.vue'
-import HomeView from '../views/HomeView.vue'
-import LoginView from '../views/LoginView.vue'
-import SalonView from '../views/SalonView.vue'
-import MesSalonsView from '../views/account/MesSalonsView.vue'
-import SettingsView from '../views/account/SettingsView.vue'
+import AdminLayout from '../layouts/AdminLayout.vue'
+
+//views front
+import HomeView from '../views/front/HomeView.vue'
+import LoginView from '../views/front/LoginView.vue'
+import RegisterView from '../views/front/RegisterView.vue'
+import SalonView from '../views/front/SalonView.vue'
+import MesSalonsView from '../views/front/account/MesSalonsView.vue'
+import SettingsView from '../views/front/account/SettingsView.vue'
+import SitemapView from '../views/front/SitemapView.vue'
+import LegalView from '../views/front/LegalView.vue'
+
+
+//views back
+import AdminUsersView from '../views/back/AdminUsersView.vue'
 
 const routes = [
   {
@@ -18,18 +30,39 @@ const routes = [
       {
         path: 'accueil',
         name: 'home',
-        component: HomeView
+        component: HomeView,
+        meta: { title: 'Accueil' }
       },
       {
         path: 'connexion',
         name: 'login',
-        component: LoginView
+        component: LoginView,
+        meta: { title: 'Connexion' }
+      },
+      {
+        path: 'inscription',
+        name: 'register',
+        component: RegisterView,
+        meta: { title: 'Inscription' }
       },
       {
         path: 'salon/:code',
         name: 'room',
-        component: SalonView
+        component: SalonView,
+        meta: { title: 'Salon' }
       },
+      {
+        path: 'plan-du-site',
+        name: 'sitemap',
+        component: SitemapView,
+        meta: { title: 'Plan du site' }
+      },
+      {
+        path: 'mentions-legales',
+        name: 'legal',
+        component: LegalView,
+        meta: { title: 'Mentions légales' }
+      }
     ]
   },
   {
@@ -47,6 +80,18 @@ const routes = [
         component: SettingsView
       }
     ]
+  },
+  {
+    path: '/admin',
+    component: AdminLayout,
+    children: [
+      {
+        path: 'utilisateurs',
+        name: 'admin-users',
+        component: AdminUsersView,
+        meta: { title: 'Utilisateurs' }
+      },
+    ]
   }
 ]
 
@@ -54,6 +99,10 @@ const routes = [
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
   routes: routes,
+})
+
+router.beforeEach((to, from) => {
+  document.title = to.meta?.title + " - Watch4Ever " ?? 'Watch4Ever'
 })
 
 export default router
