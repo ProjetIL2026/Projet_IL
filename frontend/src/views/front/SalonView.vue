@@ -170,7 +170,7 @@ import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute } from 'vue-router'
 import { io } from 'socket.io-client'
 
-const SERVER_URL = import.meta.env.VITE_SERVER_URL || 'https://projet-il.onrender.com:10000'
+const SERVER_URL = import.meta.env.VITE_SERVER_URL || 'https://projet-il.onrender.com'
 
 const DEFAULT_VIDEO_ID = 'WOl5jjqBJYA'
 const DEFAULT_VIDEO_URL = `https://www.youtube.com/watch?v=${DEFAULT_VIDEO_ID}`
