@@ -168,10 +168,17 @@
       </div>
 
     </div>
+    <GuestPseudoModal 
+      v-model="modalePseudoOuverte" 
+      titre="Choisissez votre pseudo"
+      :fermable="false"
+      @success="initialiserSalon"
+    />
   </div>
 </template>
 
 <script setup>
+import GuestPseudoModal from '@/components/GuestPseudoModal.vue'
 import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getSocket, fermerSocket } from '@/services/socket'
@@ -547,11 +554,29 @@ const quitterAvecMessage = (message) => {
 }
 
 // un visiteur sans compte devient invité pour pouvoir se connecter au salon
-const preparerSession = async () => {
-  if (!auth.estConnecte) await auth.connexionInvite()
-  const salon = await api('GET', `/salons/${roomCode.value}`)
-  room.value.name = salon.nom
+const modalePseudoOuverte = ref(false)
+
+const initialiserSalon = async () => {
+  try {
+    const salon = await api('GET', `/salons/${roomCode.value}`)
+    room.value.name = salon.nom
+    connectSocket()
+    startSync()
+    document.addEventListener('visibilitychange', onVisibilityChange)
+  } catch (e) {
+    urlError.value = e.status === 404 ? "Ce salon n'existe pas." : e.message
+  }
 }
+
+onMounted(() => {
+  initYouTubeAPI()
+
+  if (!auth.estConnecte) {
+    modalePseudoOuverte.value = true
+  } else {
+    initialiserSalon()
+  }
+})
 
 const copyInviteLink = () => {
   navigator.clipboard?.writeText(window.location.href)
@@ -560,19 +585,6 @@ const copyInviteLink = () => {
     copied.value = false
   }, 2000)
 }
-
-onMounted(async () => {
-  initYouTubeAPI()
-  try {
-    await preparerSession()
-  } catch (e) {
-    urlError.value = e.status === 404 ? "Ce salon n'existe pas." : e.message
-    return
-  }
-  connectSocket()
-  startSync()
-  document.addEventListener('visibilitychange', onVisibilityChange)
-})
 
 onBeforeUnmount(() => {
   clearInterval(progressTimer)
