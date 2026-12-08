@@ -13,9 +13,9 @@
         <!-- Email ou Pseudo -->
         <div class="mb-3">
           <label for="emailInput" class="form-label text-white fw-semibold small mb-2">
-            Nom d'utilisateur
+            Adresse e-mail
           </label>
-          <input id="usernameInput" v-model="username" type="text" class="form-control" placeholder="YxaSpy" autocomplete="email" required>
+          <input id="emailInput" v-model="email" type="email" class="form-control" placeholder="nom@exemple.fr" autocomplete="email" required>
         </div>
 
         <!-- Mot de passe -->
@@ -29,8 +29,10 @@
           </div>
         </div>
 
-        <button type="submit" class="btn btn-primary fw-semibold w-100 py-2 d-flex align-items-center justify-content-center gap-2">
-          <!-- <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> -->
+        <div v-if="erreur" class="alert alert-danger py-2 small rounded-3">{{ erreur }}</div>
+
+        <button type="submit" class="btn btn-primary fw-semibold w-100 py-2 d-flex align-items-center justify-content-center gap-2" :disabled="enCours">
+          <span v-if="enCours" class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
           <span>Se connecter</span>
         </button>
 
@@ -50,5 +52,30 @@
 </template>
 
 <script setup>
-// Script de connexion via appel API
+import { ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+
+const auth = useAuthStore()
+const route = useRoute()
+const router = useRouter()
+
+const email = ref('')
+const password = ref('')
+const erreur = ref('')
+const enCours = ref(false)
+
+// connexion via l'API, puis retour à la page demandée (ou à "Mes salons")
+const loginForm = async () => {
+  erreur.value = ''
+  enCours.value = true
+  try {
+    await auth.connexion(email.value.trim(), password.value)
+    router.push(route.query.redirect || '/compte/mes-salons')
+  } catch (e) {
+    erreur.value = e.message
+  } finally {
+    enCours.value = false
+  }
+}
 </script>
