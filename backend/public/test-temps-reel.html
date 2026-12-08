@@ -65,5 +65,47 @@
 
     <h3>Événements reçus</h3>
     <div id="log"></div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        let token = null;
+        let socket = null;
+        let dernierEtat = null;
+
+        const val = (id) => document.getElementById(id).value;
+
+        const log = (texte) => {
+            const ligne = document.createElement("div");
+            ligne.textContent = new Date().toLocaleTimeString() + " " + texte;
+            document.getElementById("log").prepend(ligne);
+        };
+
+        // position actuelle estimée à partir du dernier état reçu
+        const position = () => {
+            if (!dernierEtat) return 0;
+            if (!dernierEtat.enLecture) return dernierEtat.position;
+            return dernierEtat.position + (Date.now() - dernierEtat.recuLe) / 1000 * dernierEtat.vitesse;
+        };
+
+        // appel à l'API REST avec le token
+        const api = async (methode, url, corps) => {
+            const reponse = await fetch(url, {
+                method: methode,
+                headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
+                body: corps ? JSON.stringify(corps) : undefined
+            });
+            const donnees = await reponse.json();
+            log(methode + " " + url + " -> " + reponse.status + " " + JSON.stringify(donnees));
+            return donnees;
+        };
+
+        async function connexionInvite() {
+            const donnees = await api("POST", "/api/users/guest", { pseudo: val("pseudo") });
+            if (!donnees.token) return;
+            token = donnees.token;
+            document.getElementById("moi").textContent = "Connecté : " + donnees.user.pseudo;
+            connecterSocket();
+        }
+    </script>
 </body>
 </html>
