@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Test temps réel - Watch4Ever</title>
+    <style>
+        body { font-family: sans-serif; max-width: 900px; margin: 20px auto; }
+        fieldset { margin-bottom: 15px; }
+        #chat { border: 1px solid #ccc; height: 250px; overflow-y: auto; padding: 5px; }
+        #log { background: #f4f4f4; height: 150px; overflow-y: auto; font-size: 12px; padding: 5px; }
+        .heure { color: #888; font-size: 11px; }
+    </style>
+</head>
+<body>
+    <h1>Page de test : salons, WebSockets et chat</h1>
+    <p>Ouvrir cette page dans 2 onglets pour tester à plusieurs.</p>
+
+    <fieldset>
+        <legend>1. Connexion</legend>
+        <input id="pseudo" placeholder="Pseudo invité (optionnel)">
+        <button onclick="connexionInvite()">Connexion invité</button>
+        <span id="moi"></span>
+    </fieldset>
+
+    <fieldset>
+        <legend>2. Salon</legend>
+        <input id="nomSalon" placeholder="Nom du nouveau salon">
+        <button onclick="creerSalon()">Créer</button>
+        <br><br>
+        <input id="code" placeholder="Code du salon">
+        <button onclick="rejoindre()">Rejoindre</button>
+        <button onclick="socket.emit('quitterSalon')">Quitter</button>
+        <br><br>
+        <input id="nouveauNom" placeholder="Nouveau nom">
+        <button onclick="renommer()">Renommer (hôte)</button>
+        <button onclick="supprimer()">Supprimer (hôte)</button>
+    </fieldset>
+
+    <fieldset>
+        <legend>3. Lecteur (état partagé)</legend>
+        <input id="url" placeholder="URL YouTube" size="40">
+        <button onclick="socket.emit('chargerVideo', val('url'))">Charger</button>
+        <button onclick="socket.emit('controlerLecteur', 'play', position())">Play</button>
+        <button onclick="socket.emit('controlerLecteur', 'pause', position())">Pause</button>
+        Vitesse :
+        <select id="vitesse" onchange="socket.emit('changerVitesse', Number(this.value), position())">
+            <option>0.5</option><option selected>1</option><option>1.5</option><option>2</option>
+        </select>
+        <div id="etat"></div>
+    </fieldset>
+
+    <fieldset>
+        <legend>4. Membres</legend>
+        <ul id="membres"></ul>
+    </fieldset>
+
+    <fieldset>
+        <legend>5. Chat</legend>
+        <div id="chat"></div>
+        <form onsubmit="envoyer(); return false;">
+            <input id="message" placeholder="Votre message" size="60" maxlength="500">
+            <button type="submit">Envoyer</button>
+        </form>
+    </fieldset>
+
+    <h3>Événements reçus</h3>
+    <div id="log"></div>
+</body>
+</html>
