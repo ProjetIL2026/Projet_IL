@@ -72,8 +72,11 @@
                 </span>
               </div>
 
-              <!-- Plein écran -->
+              <!-- Vitesse (partagée) + Plein écran -->
               <div class="d-flex align-items-center gap-1">
+                <select v-model.number="vitesse" @change="changerVitesse" class="form-select form-select-sm py-0" style="width: auto;" title="Vitesse de lecture (pour tout le salon)">
+                  <option v-for="v in [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]" :key="v" :value="v">x{{ v }}</option>
+                </select>
                 <button @click="toggleFullscreen" type="button" class="control-icon-btn" title="Plein écran">
                   <i class="bi bi-fullscreen"></i>
                 </button>
@@ -117,6 +120,9 @@
                   <div class="text-white fw-semibold small text-truncate">{{ member.name }}</div>
                   <div class="text-muted" style="font-size: 0.72rem;">{{ member.role }}</div>
                 </div>
+                <button v-if="estHote && member.socketId !== socket?.id" @click="expulser(member)" type="button" class="btn btn-sm btn-link text-danger p-0 ms-auto" title="Expulser">
+                  <i class="bi bi-person-x"></i>
+                </button>
               </div>
             </div>
           </div>
@@ -166,16 +172,18 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
-import { useRoute } from 'vue-router'
-import { io } from 'socket.io-client'
-
-const SERVER_URL = import.meta.env.VITE_SERVER_URL || 'https://projet-il.onrender.com'
+import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { getSocket, fermerSocket } from '@/services/socket'
+import { api } from '@/services/api'
+import { useAuthStore } from '@/stores/auth'
 
 const DEFAULT_VIDEO_ID = 'WOl5jjqBJYA'
 const DEFAULT_VIDEO_URL = `https://www.youtube.com/watch?v=${DEFAULT_VIDEO_ID}`
 
 const route = useRoute()
+const router = useRouter()
+const auth = useAuthStore()
 const roomCode = computed(() => route.params.code || 'test')
 
 // États UI
@@ -210,7 +218,7 @@ let resyncTimer = null
 let calibrateTimer = null
 
 const room = ref({
-  name: 'Salon Fun',
+  name: 'Salon',
   description: 'Regardez et commentez en direct avec le groupe.'
 })
 
@@ -220,16 +228,15 @@ const currentVideo = ref({
   addedBy: 'Squeezie'
 })
 
-const members = ref([
-  { id: 1, name: 'Lucas', role: 'Hôte' },
-  { id: 2, name: 'Yassine', role: 'Participant(e)' },
-  { id: 3, name: 'Eléis', role: 'Participant(e)' }
-])
+// membres et chat : remplis par les événements du serveur
+const members = ref([])
+const messages = ref([])
+const messagesContainer = ref(null)
+const vitesse = ref(1)
+let numeroMessage = 0
 
-const messages = ref([
-  { id: 1, author: 'Lucas', text: 'Bienvenue dans le salon !', time: '19:20' },
-  { id: 2, author: 'Eléis', text: 'Salut!', time: '19:21' }
-])
+// l'utilisateur connecté est-il l'hôte du salon ?
+const estHote = computed(() => members.value.some((m) => m.estHote && m.utilisateurId === auth.utilisateur?.utilisateur_id))
 
 // Calculs du lecteur
 const progressPercent = computed(() => {
@@ -274,13 +281,14 @@ const serverNow = () => Date.now() + clockOffset
 
 const targetPosition = (state) => {
   if (!state.enLecture) return state.position
-  return state.position + (serverNow() - state.heureServeur) / 1000
+  return state.position + ((serverNow() - state.heureServeur) / 1000) * (state.vitesse || 1)
 }
 
 // Applique l'état reçu du serveur au lecteur
 const applyState = (state) => {
   lastState = state
   participantCount.value = state.nbParticipants
+  vitesse.value = state.vitesse || 1
 
   if (joined.value && !state.videoId && !defaultRequested) {
     defaultRequested = true
@@ -313,17 +321,39 @@ const applyState = (state) => {
 
 // Connexion au serveur
 const connectSocket = () => {
-  socket = io(SERVER_URL, {
-    transports: ['websocket'],
-    auth: { token: localStorage.getItem('token') }
-  })
+  socket = getSocket()
 
   socket.on('etat', applyState)
   socket.on('participants', (count) => { participantCount.value = count })
   socket.on('erreur', (message) => { urlError.value = message })
   socket.on('connect_error', (error) => {
-    urlError.value = error.message === 'websocket error' ? `Impossible de joindre le serveur sur ${SERVER_URL}` : error.message
+    urlError.value = error.message === 'websocket error' ? 'Impossible de joindre le serveur.' : error.message
   })
+
+  // chat
+  socket.on('historique', (liste) => {
+    messages.value = liste.map(formaterMessage)
+    defilerChat()
+  })
+  socket.on('nouveauMessage', (message) => {
+    messages.value.push(formaterMessage(message))
+    defilerChat()
+  })
+
+  // membres et vie du salon
+  socket.on('membres', (liste) => {
+    members.value = liste.map((m) => ({
+      id: m.socketId,
+      socketId: m.socketId,
+      utilisateurId: m.utilisateurId,
+      estHote: m.estHote,
+      name: m.pseudo,
+      role: m.estHote ? 'Hôte' : 'Participant(e)'
+    }))
+  })
+  socket.on('salonRenomme', (nom) => { room.value.name = nom })
+  socket.on('expulse', quitterAvecMessage)
+  socket.on('salonSupprime', quitterAvecMessage)
   socket.on('connect', () => {
     if (joined.value) enterRoom()
   })
@@ -347,10 +377,11 @@ const startSync = () => {
 
     const target = targetPosition(lastState)
     const drift = ytPlayer.getCurrentTime() - target
-    let rate = 1
+    const base = lastState.vitesse || 1
+    let rate = base
 
     if (Math.abs(drift) >= 2.5) ytPlayer.seekTo(target, true)
-    else if (Math.abs(drift) >= 0.4) rate = drift < 0 ? 1.25 : 0.75
+    else if (Math.abs(drift) >= 0.4) rate = Math.min(2, Math.max(0.25, base + (drift < 0 ? 0.25 : -0.25)))
 
     if (rate !== currentRate) {
       ytPlayer.setPlaybackRate(rate)
@@ -479,6 +510,49 @@ const toggleFullscreen = () => {
   }
 }
 
+// --- Chat ---
+const formaterMessage = (m) => ({
+  id: ++numeroMessage,
+  author: m.auteurPseudo,
+  text: m.contenu, // affiché avec {{ }} : Vue échappe le HTML (pas de XSS)
+  time: new Date(m.dateEnvoi).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+})
+
+const defilerChat = async () => {
+  await nextTick()
+  if (messagesContainer.value) messagesContainer.value.scrollTop = messagesContainer.value.scrollHeight
+}
+
+const sendMessage = () => {
+  const texte = newMessage.value.trim()
+  if (!texte || !joined.value) return
+  socket.emit('envoyerMessage', texte)
+  newMessage.value = ''
+}
+
+// --- Gestion du salon ---
+const expulser = (member) => {
+  if (window.confirm(`Expulser ${member.name} du salon ?`)) socket.emit('expulser', member.socketId)
+}
+
+const changerVitesse = () => {
+  if (!ytPlayer || !joined.value) return
+  socket.emit('changerVitesse', vitesse.value, ytPlayer.getCurrentTime())
+}
+
+// expulsé ou salon supprimé : on prévient puis on retourne à l'accueil
+const quitterAvecMessage = (message) => {
+  window.alert(message)
+  router.push('/accueil')
+}
+
+// un visiteur sans compte devient invité pour pouvoir se connecter au salon
+const preparerSession = async () => {
+  if (!auth.estConnecte) await auth.connexionInvite()
+  const salon = await api('GET', `/salons/${roomCode.value}`)
+  room.value.name = salon.nom
+}
+
 const copyInviteLink = () => {
   navigator.clipboard?.writeText(window.location.href)
   copied.value = true
@@ -487,8 +561,14 @@ const copyInviteLink = () => {
   }, 2000)
 }
 
-onMounted(() => {
+onMounted(async () => {
   initYouTubeAPI()
+  try {
+    await preparerSession()
+  } catch (e) {
+    urlError.value = e.status === 404 ? "Ce salon n'existe pas." : e.message
+    return
+  }
   connectSocket()
   startSync()
   document.addEventListener('visibilitychange', onVisibilityChange)
@@ -501,7 +581,7 @@ onBeforeUnmount(() => {
   clearInterval(calibrateTimer)
   document.removeEventListener('visibilitychange', onVisibilityChange)
   socket?.emit('quitterSalon')
-  socket?.disconnect()
+  fermerSocket()
   ytPlayer?.destroy()
 })
 </script>
