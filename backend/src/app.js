@@ -2,6 +2,7 @@ require('dotenv').config();
 const express = require("express");
 const http = require("http");
 const { Server } = require("socket.io");
+const path = require('path');
 
 const app = express();
 const server = http.createServer(app);
@@ -11,9 +12,11 @@ const utilisateurRoutes = require('./routes/utilisateurRoutes');
 const salonRoutes = require('./routes/salonRoutes');
 const adminRoutes = require('./routes/adminRoutes')
 const initSocket = require('./socket');
+const frontDist = path.join(__dirname, '../../frontend/dist');
 
 app.use(express.json());
 app.use(express.static("public"));
+app.use(express.static(frontDist));
 
 app.get('/api/bdd/status', async (req, res) => {
     try{
@@ -30,6 +33,11 @@ app.get('/api/bdd/status', async (req, res) => {
 app.use('/api/users', utilisateurRoutes);
 app.use('/api/salons', salonRoutes);
 app.use('/api/admin', adminRoutes);
+
+app.use((req, res, next) => {
+  if (req.path.startsWith('/api')) return next();
+  res.sendFile(path.join(frontDist, 'index.html'));
+});
 
 app.use((err, req, res, next) => {
     console.error(err);
