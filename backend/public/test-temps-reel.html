@@ -148,6 +148,45 @@
             socket.on("salonSupprime", (msg) => log(msg));
             socket.on("expulse", (msg) => log(msg));
         }
+
+        // textContent et pas innerHTML : le texte n'est jamais interprété comme du HTML (protection XSS)
+        function afficherMessage(m) {
+            const ligne = document.createElement("div");
+            const heure = document.createElement("span");
+            heure.className = "heure";
+            heure.textContent = new Date(m.dateEnvoi).toLocaleTimeString() + " ";
+            const texte = document.createElement("span");
+            texte.textContent = m.auteurPseudo + " : " + m.contenu;
+            ligne.appendChild(heure);
+            ligne.appendChild(texte);
+            const chat = document.getElementById("chat");
+            chat.appendChild(ligne);
+            chat.scrollTop = chat.scrollHeight;
+        }
+
+        async function creerSalon() {
+            const donnees = await api("POST", "/api/salons", { nom: val("nomSalon") });
+            if (donnees.code) document.getElementById("code").value = donnees.code;
+        }
+
+        function rejoindre() {
+            if (!socket) return log("Il faut se connecter d'abord.");
+            socket.emit("rejoindreSalon", val("code"));
+        }
+
+        function envoyer() {
+            if (!socket || !val("message").trim()) return;
+            socket.emit("envoyerMessage", val("message"));
+            document.getElementById("message").value = "";
+        }
+
+        function renommer() {
+            api("PUT", "/api/salons/" + val("code"), { nom: val("nouveauNom") });
+        }
+
+        function supprimer() {
+            api("DELETE", "/api/salons/" + val("code"));
+        }
     </script>
 </body>
 </html>
