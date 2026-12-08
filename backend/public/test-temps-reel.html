@@ -106,6 +106,48 @@
             document.getElementById("moi").textContent = "Connecté : " + donnees.user.pseudo;
             connecterSocket();
         }
+
+        function connecterSocket() {
+            if (socket) socket.disconnect();
+            socket = io({ auth: { token: token } });
+
+            socket.on("connect", () => log("socket connectée " + socket.id));
+            socket.on("connect_error", (err) => log("erreur socket : " + err.message));
+            socket.on("erreur", (msg) => log("ERREUR : " + msg));
+            socket.on("participants", (nb) => log(nb + " participant(s)"));
+
+            socket.on("etat", (etat) => {
+                etat.recuLe = Date.now();
+                dernierEtat = etat;
+                document.getElementById("etat").textContent = JSON.stringify(etat);
+            });
+
+            socket.on("membres", (membres) => {
+                const liste = document.getElementById("membres");
+                liste.innerHTML = "";
+                membres.forEach((m) => {
+                    const li = document.createElement("li");
+                    li.textContent = m.pseudo + (m.estHote ? " (hôte)" : "") + " ";
+                    if (m.socketId !== socket.id) {
+                        const bouton = document.createElement("button");
+                        bouton.textContent = "Expulser";
+                        bouton.onclick = () => socket.emit("expulser", m.socketId);
+                        li.appendChild(bouton);
+                    }
+                    liste.appendChild(li);
+                });
+            });
+
+            socket.on("historique", (messages) => {
+                document.getElementById("chat").innerHTML = "";
+                messages.forEach(afficherMessage);
+            });
+            socket.on("nouveauMessage", afficherMessage);
+
+            socket.on("salonRenomme", (nom) => log("salon renommé en : " + nom));
+            socket.on("salonSupprime", (msg) => log(msg));
+            socket.on("expulse", (msg) => log(msg));
+        }
     </script>
 </body>
 </html>
