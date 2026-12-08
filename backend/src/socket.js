@@ -119,6 +119,8 @@ module.exports = (io) => {
                 if (salon.estBanni(socket.data.user.utilisateur_id)) return socket.emit("erreur", "Vous avez été expulsé de ce salon.");
                 if (!salon.ajouterParticipant(socket.id)) return socket.emit("erreur", "Salon complet.");
                 socket.join(code);
+                console.log(`${socket.data.user.pseudo} a rejoint ${code}`,
+            io.sockets.adapter.rooms.get(code));
                 socket.data.code = code;
                 io.to(code).emit("participants", salon.participants.size);
                 socket.emit("etat", salon.instantane());
