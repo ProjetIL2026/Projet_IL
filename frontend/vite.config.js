@@ -15,4 +15,12 @@ export default defineConfig({
       '@': fileURLToPath(new URL('./src', import.meta.url)),
     },
   },
+  // en développement, Vite renvoie l'API et les WebSockets vers le backend
+  // (même origine pour le navigateur : pas besoin de CORS)
+  server: {
+    proxy: {
+      '/api': 'http://localhost:8888',
+      '/socket.io': { target: 'http://localhost:8888', ws: true },
+    },
+  },
 })
