@@ -1,5 +1,6 @@
 const bdd = require('../bdd');
 const crypto = require('crypto');
+const messageController = require('./messageController');
 const tempsReel = require('../socket');
 
 exports.creer = async (req, res, next) => {
@@ -84,6 +85,22 @@ exports.sauvegarder = async (req, res, next) => {
     await bdd.query('UPDATE salon SET est_sauvegarde = true WHERE salon_id = ?', [salon.salon_id]);
     tempsReel.sauvegarderSalon(salon.code_unique);
     return res.json({message: "Salon sauvegardé."});
+  }
+  catch(error){
+    next(error);
+  }
+};
+
+// DELETE /api/salons/:code : supprimer un salon (et ses messages)
+exports.supprimer = async (req, res, next) => {
+  try{
+    const salon = await salonDeLHote(req, res);
+    if (!salon) return;
+    await messageController.supprimerMessages(salon.salon_id);
+    await bdd.query('DELETE FROM salon WHERE salon_id = ?', [salon.salon_id]);
+    // puis on prévient les participants connectés et on les fait sortir
+    tempsReel.fermerSalon(salon.code_unique);
+    return res.json({message: "Salon supprimé."});
   }
   catch(error){
     next(error);
