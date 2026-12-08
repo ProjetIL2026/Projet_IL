@@ -29,6 +29,12 @@ export const useAuthStore = defineStore('auth', () => {
     enregistrer(await api('POST', '/users/guest', { pseudo }))
   }
 
+  // après une modification du profil (le token, lui, garde l'ancien pseudo)
+  function modifierUtilisateur(champs) {
+    utilisateur.value = { ...utilisateur.value, ...champs }
+    localStorage.setItem(CLE_UTILISATEUR, JSON.stringify(utilisateur.value))
+  }
+
   function deconnexion() {
     token.value = null
     utilisateur.value = null
@@ -36,5 +42,5 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem(CLE_UTILISATEUR)
   }
 
-  return { token, utilisateur, estConnecte, estInvite, estAdmin, connexion, connexionInvite, deconnexion }
+  return { token, utilisateur, estConnecte, estInvite, estAdmin, connexion, connexionInvite, modifierUtilisateur, deconnexion }
 })

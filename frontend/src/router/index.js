@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 
 //layout
 import MainLayout from '../layouts/MainLayout.vue'
@@ -69,6 +70,7 @@ const routes = [
   {
     path: '/compte',
     component: MainLayout,
+    meta: { compteRequis: true },
     children: [
       {
         path: 'mes-salons',
@@ -87,6 +89,7 @@ const routes = [
   {
     path: '/admin',
     component: AdminLayout,
+    meta: { adminRequis: true },
     children: [
       {
         path: 'utilisateurs',
@@ -112,6 +115,15 @@ const router = createRouter({
 
 router.beforeEach((to, from) => {
   document.title = to.meta?.title + " - Watch4Ever " ?? 'Watch4Ever'
+
+  // pages réservées : /compte aux comptes enregistrés, /admin aux administrateurs
+  const auth = useAuthStore()
+  if (to.matched.some((r) => r.meta.compteRequis) && (!auth.estConnecte || auth.estInvite)) {
+    return { path: '/connexion', query: { redirect: to.fullPath } }
+  }
+  if (to.matched.some((r) => r.meta.adminRequis) && !auth.estAdmin) {
+    return { path: '/accueil' }
+  }
 })
 
 export default router

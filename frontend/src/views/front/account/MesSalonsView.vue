@@ -9,8 +9,10 @@
       </button>
     </div>
 
+    <div v-if="erreur" class="alert alert-danger py-2 small rounded-3">{{ erreur }}</div>
+
     <!-- Salons -->
-    <div class="row g-4">
+    <div v-if="tousLesSalons.length" class="row g-4">
       <div v-for="salon in tousLesSalons" :key="salon.id" class="col-12 col-sm-6 col-lg-3">
         <div class="card h-100 rounded-4 shadow-sm">
           <div class="card-body p-4 d-flex flex-column justify-content-between">
@@ -18,7 +20,13 @@
               <div class="small fw-bold text-uppercase font-monospace salon-code-spacing mb-1">
                 {{ salon.code }}
               </div>
-              <h5 class="card-title fw-bold mb-4">{{ salon.nom }}</h5>
+              <h5 class="card-title fw-bold mb-4 d-flex align-items-start justify-content-between gap-2">
+                <span>{{ salon.nom }}</span>
+                <span class="d-flex gap-1">
+                  <button type="button" class="btn btn-sm btn-link p-0" title="Renommer" @click="renommerSalon(salon)"><i class="bi bi-pencil"></i></button>
+                  <button type="button" class="btn btn-sm btn-link p-0 text-danger" title="Supprimer" @click="supprimerSalon(salon)"><i class="bi bi-trash"></i></button>
+                </span>
+              </h5>
             </div>
 
             <div>
@@ -31,7 +39,7 @@
               </div>
 
               <!-- Bouton Rejoindre -->
-              <button type="button" class="btn btn-primary rounded-pill w-100">
+              <button type="button" class="btn btn-primary rounded-pill w-100" @click="router.push(`/salon/${salon.code}`)">
                 Rejoindre
               </button>
             </div>
@@ -41,12 +49,12 @@
     </div>
 
     <!-- si il n'y a pas de salons -->
-    <!-- <div v-else class="text-center py-5">
+    <div v-else-if="!chargement" class="text-center py-5">
       <p class="text-body-secondary mb-3">Vous n'avez encore créé aucun salon.</p>
       <button type="button" class="btn btn-primary rounded-pill px-4" @click="ouvrirModale">
         Créer mon premier salon
       </button>
-    </div> -->
+    </div>
 
     <!-- Modale -->
     <div v-if="modaleOuverte" class="modal fade show d-block bg-dark bg-opacity-50" tabindex="-1" @click.self="modaleOuverte = false">
@@ -77,18 +85,29 @@
 </template>
 
 <script setup>
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
 import { useRouter } from 'vue-router';
+import { api } from '@/services/api';
 
 const router = useRouter();
 
-const tousLesSalons = ref([
-  { id: 1, code: 'EK9POM', nom: 'GAMING' },
-  { id: 2, code: '25DRAE', nom: 'FUN' },
-  { id: 3, code: 'FOZJ6G', nom: 'CHILL' },
-  { id: 4, code: 'ZRRICX', nom: 'SOIREE' },
-  { id: 5, code: 'EPA5SD', nom: 'CINEMA' }
-]);
+const tousLesSalons = ref([]);
+const chargement = ref(true);
+const erreur = ref('');
+
+// salons dont l'utilisateur connecté est l'hôte
+const chargerSalons = async () => {
+  try {
+    const salons = await api('GET', '/salons/mes-salons');
+    tousLesSalons.value = salons.map((s) => ({ id: s.salon_id, code: s.code_unique, nom: s.nom }));
+  } catch (e) {
+    erreur.value = e.message;
+  } finally {
+    chargement.value = false;
+  }
+};
+
+onMounted(chargerSalons);
 
 const codeCopieId = ref(null);
 const modaleOuverte = ref(false);
@@ -109,6 +128,41 @@ const copierCode = async (salon) => {
 const ouvrirModale = () => {
   nouveauNomSalon.value = '';
   modaleOuverte.value = true;
+};
+
+// un salon créé depuis "Mes salons" est sauvegardé (il reste quand il est vide)
+const creerSalon = async () => {
+  erreur.value = '';
+  try {
+    const { code } = await api('POST', '/salons', { nom: nouveauNomSalon.value, estSauvegarde: true });
+    modaleOuverte.value = false;
+    router.push(`/salon/${code}`);
+  } catch (e) {
+    erreur.value = e.message;
+  }
+};
+
+const renommerSalon = async (salon) => {
+  const nom = window.prompt('Nouveau nom du salon :', salon.nom)?.trim();
+  if (!nom || nom === salon.nom) return;
+  erreur.value = '';
+  try {
+    await api('PUT', `/salons/${salon.code}`, { nom });
+    salon.nom = nom;
+  } catch (e) {
+    erreur.value = e.message;
+  }
+};
+
+const supprimerSalon = async (salon) => {
+  if (!window.confirm(`Supprimer le salon « ${salon.nom} » et tous ses messages ?`)) return;
+  erreur.value = '';
+  try {
+    await api('DELETE', `/salons/${salon.code}`);
+    tousLesSalons.value = tousLesSalons.value.filter((s) => s.code !== salon.code);
+  } catch (e) {
+    erreur.value = e.message;
+  }
 };
 
 </script>

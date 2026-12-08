@@ -13,23 +13,23 @@
         <div class="d-flex align-items-center gap-3">
           
           <!-- État Déconnecté -->
-          <router-link to="/connexion" class="btn btn-primary btn-sm d-flex align-items-center gap-2 px-3 py-2 fw-semibold">
+          <router-link v-if="!auth.estConnecte" to="/connexion" class="btn btn-primary btn-sm d-flex align-items-center gap-2 px-3 py-2 fw-semibold">
             <i class="bi bi-person"></i>
             <span>Connexion</span>
           </router-link>
 
           <!-- État Connecté -->
-          <div class="dropdown">
+          <div v-else class="dropdown">
             <button class="btn btn-secondary-custom btn-sm d-flex align-items-center gap-2 ps-2 pe-3 py-1 dropdown-toggle" type="button" id="userMenuButton" data-bs-toggle="dropdown" aria-expanded="false">
-              <div class="bg-primary text-white fw-bold rounded-circle d-flex align-items-center justify-content-center" style="width: 28px; height: 28px; font-size: 0.8rem;">L</div>
-              <span class="d-none d-sm-inline text-white small fw-semibold">Lucas</span>
+              <div class="bg-primary text-white fw-bold rounded-circle d-flex align-items-center justify-content-center" style="width: 28px; height: 28px; font-size: 0.8rem;">{{ initiale }}</div>
+              <span class="d-none d-sm-inline text-white small fw-semibold">{{ auth.utilisateur?.pseudo }}</span>
             </button>
 
             <ul class="dropdown-menu dropdown-menu-end dropdown-menu-dark-custom mt-2" aria-labelledby="userMenuButton">
               <li class="px-3 py-2">
-                <div class="fw-semibold text-white small">Lucas</div>
+                <div class="fw-semibold text-white small">{{ auth.utilisateur?.pseudo }}</div>
                 <div class="text-muted text-truncate" style="font-size: 0.75rem; max-width: 200px;">
-                  lucas.fautrero@alumni.univ-avignon.fr
+                  {{ auth.estInvite ? 'Invité' : auth.utilisateur?.email }}
                 </div>
               </li>
               
@@ -40,12 +40,17 @@
                   <i class="bi bi-person"></i> Mon profil
                 </router-link>
               </li>
-              <li>
+              <li v-if="auth.estAdmin">
+                <router-link class="dropdown-item d-flex align-items-center gap-2" to="/admin/utilisateurs">
+                  <i class="bi bi-shield-lock"></i> Administration
+                </router-link>
+              </li>
+              <li v-if="!auth.estInvite">
                 <router-link class="dropdown-item d-flex align-items-center gap-2" to="/compte/mes-salons">
                   <i class="bi bi-collection-play"></i> Mes salons
                 </router-link>
               </li>
-              <li>
+              <li v-if="!auth.estInvite">
                 <router-link class="dropdown-item d-flex align-items-center gap-2" to="/compte/parametres">
                   <i class="bi bi-gear"></i> Paramètres
                 </router-link>
@@ -54,7 +59,7 @@
               <li><hr class="dropdown-divider"></li>
 
               <li>
-                <button class="dropdown-item d-flex align-items-center gap-2 text-danger">
+                <button class="dropdown-item d-flex align-items-center gap-2 text-danger" @click="seDeconnecter">
                   <i class="bi bi-box-arrow-right"></i> Se déconnecter
                 </button>
               </li>
@@ -92,5 +97,20 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
+import { useRouter } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
+import { fermerSocket } from '@/services/socket'
 
+const auth = useAuthStore()
+const router = useRouter()
+
+// première lettre du pseudo pour la pastille
+const initiale = computed(() => (auth.utilisateur?.pseudo || '?').charAt(0).toUpperCase())
+
+const seDeconnecter = () => {
+  fermerSocket()
+  auth.deconnexion()
+  router.push('/accueil')
+}
 </script>
