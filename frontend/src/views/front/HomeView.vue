@@ -16,12 +16,7 @@
       <div class="mb-4 pb-4 border-bottom border-secondary border-opacity-25">
         <label class="form-label text-white fw-semibold small mb-1">Nouveau salon</label>
         <p class="text-muted small mb-3">Créez un salon privé et partagez le lien généré.</p>
-        <button 
-          type="button" 
-          class="btn btn-primary fw-semibold w-100 py-2" 
-          :disabled="chargementCreation"
-          @click="lancerCreationSalon"
-        >
+        <button type="button" class="btn btn-primary fw-semibold w-100 py-2" :disabled="chargementCreation" @click="lancerCreationSalon">
           {{ chargementCreation ? 'Création en cours...' : 'Créer un salon' }}
         </button>
       </div>
@@ -31,20 +26,8 @@
         <label for="roomCodeInput" class="form-label text-white fw-semibold small mb-3">Rejoindre un salon</label>
         
         <form @submit.prevent="lancerRejoindreSalon" class="d-flex gap-2">
-          <input 
-            id="roomCodeInput"
-            v-model.trim="codeSalon" 
-            type="text" 
-            class="form-control form-control-lg fs-6 text-uppercase" 
-            placeholder="Ex: X9A2B" 
-            maxlength="10" 
-            required
-          >
-          <button 
-            type="submit" 
-            class="btn btn-secondary text-white fw-semibold px-4"
-            :disabled="chargementRejoindre"
-          >
+          <input id="roomCodeInput" v-model.trim="codeSalon" type="text" class="form-control form-control-lg fs-6 text-uppercase" placeholder="Ex: X9A2B" maxlength="10" required>
+          <button type="submit" class="btn btn-secondary text-white fw-semibold px-4" :disabled="chargementRejoindre">
             {{ chargementRejoindre ? '...' : 'Rejoindre' }}
           </button>
         </form>
@@ -53,11 +36,7 @@
     </div>
 
     <!-- Pop-up choix du pseudo invité -->
-    <GuestPseudoModal 
-      v-model="modalePseudoOuverte" 
-      :titre="titreModale"
-      @success="executerActionEnAttente"
-    />
+    <GuestPseudoModal v-model="modalePseudoOuverte" :titre="titreModale" @success="executerActionEnAttente"/>
 
   </div>
 </template>
@@ -126,14 +105,14 @@ const creerSalonRapide = async () => {
 }
 
 const rejoindreSalon = async () => {
-  const code = codeSalon.value.toUpperCase()
+  const code = codeSalon.value.trim()
   if (!code) return
 
   erreur.value = ''
   chargementRejoindre.value = true
   try {
-    await api('GET', `/salons/${code}`)
-    router.push(`/salon/${code}`)
+    const salon = await api('GET', `/salons/${code}`)
+    router.push(`/salon/${salon.code_unique || code}`)
   } catch (e) {
     erreur.value = e.status === 404 ? 'Ce salon n’existe pas ou a été fermé.' : e.message
   } finally {

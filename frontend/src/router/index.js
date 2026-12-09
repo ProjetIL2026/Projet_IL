@@ -12,6 +12,7 @@ import RegisterView from '../views/front/RegisterView.vue'
 import SalonView from '../views/front/SalonView.vue'
 import MesSalonsView from '../views/front/account/MesSalonsView.vue'
 import SettingsView from '../views/front/account/SettingsView.vue'
+import ProfilView from '../views/front/account/ProfilView.vue'
 import SitemapView from '../views/front/SitemapView.vue'
 import LegalView from '../views/front/LegalView.vue'
 
@@ -52,6 +53,12 @@ const routes = [
         name: 'room',
         component: SalonView,
         meta: { title: 'Salon' }
+      },
+      {
+        path: 'profil',
+        name: 'profile',
+        component: ProfilView,
+        meta: { title: 'Mon profil', authRequis: true }
       },
       {
         path: 'plan-du-site',
@@ -118,6 +125,9 @@ router.beforeEach((to, from) => {
 
   // pages réservées : /compte aux comptes enregistrés, /admin aux administrateurs
   const auth = useAuthStore()
+  if (to.matched.some((r) => r.meta.authRequis) && !auth.estConnecte) {
+    return { path: '/connexion', query: { redirect: to.fullPath } }
+  }
   if (to.matched.some((r) => r.meta.compteRequis) && (!auth.estConnecte || auth.estInvite)) {
     return { path: '/connexion', query: { redirect: to.fullPath } }
   }
