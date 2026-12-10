@@ -51,9 +51,9 @@
         </div>
 
         <div class="d-flex align-items-center gap-2">
-          <span class="text-white small fw-semibold d-none sm-inline d-sm-inline">Lucas</span>
+          <span class="text-white small fw-semibold d-none d-sm-inline">{{ auth.utilisateur?.pseudo || 'Admin' }}</span>
           <div class="bg-primary text-white fw-bold rounded-circle d-flex align-items-center justify-content-center" style="width: 28px; height: 28px; font-size: 0.75rem;">
-            L
+            {{ initiale }}
           </div>
         </div>
       </header>
@@ -67,7 +67,12 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { Offcanvas } from 'bootstrap'
+import { useAuthStore } from '@/stores/auth'
+
+const auth = useAuthStore()
+const initiale = computed(() => (auth.utilisateur?.pseudo || 'A').charAt(0).toUpperCase())
 
 // Ferme la navbar sur mobile quand element navbar cliqué
 const closeMobileSidebar = () => {
