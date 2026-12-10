@@ -169,7 +169,7 @@
     <GuestPseudoModal v-model="modalePseudoOuverte" titre="Choisissez votre pseudo" :fermable="false" @success="initialiserSalon" />
 
     <!-- Pop-up obligatoire pour rejoindre le salon -->
-    <div v-if="modaleRejoindreOuverte" class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0, 0, 0, 0.75); backdrop-filter: blur(4px);">
+    <div v-if="modaleRejoindreOuverte" class="modal fade show d-block" tabindex="-1" style="top: 64px; height: calc(100vh - 64px); z-index: 1000; background-color: rgba(0, 0, 0, 0.75); backdrop-filter: blur(4px);">
       <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
         <div class="modal-content clean-card border-secondary border-opacity-25 p-3 text-center">
           <div class="modal-body">
