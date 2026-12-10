@@ -49,7 +49,7 @@
 
 <script setup>
 import { ref, onMounted } from 'vue'
-import { api } from '@/api'
+import { api } from '@/services/api'
 
 const rooms = ref([])
 
