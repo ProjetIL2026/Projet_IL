@@ -11,7 +11,6 @@ import LoginView from '../views/front/LoginView.vue'
 import RegisterView from '../views/front/RegisterView.vue'
 import SalonView from '../views/front/SalonView.vue'
 import MesSalonsView from '../views/front/account/MesSalonsView.vue'
-import SettingsView from '../views/front/account/SettingsView.vue'
 import ProfilView from '../views/front/account/ProfilView.vue'
 import SitemapView from '../views/front/SitemapView.vue'
 import LegalView from '../views/front/LegalView.vue'
@@ -58,7 +57,7 @@ const routes = [
         path: 'profil',
         name: 'profile',
         component: ProfilView,
-        meta: { title: 'Mon profil', authRequis: true }
+        meta: { title: 'Mon profil', compteRequis: true }
       },
       {
         path: 'plan-du-site',
@@ -84,12 +83,6 @@ const routes = [
         name: 'my-rooms',
         component: MesSalonsView,
         meta: { title: 'Mes salons' }
-      },
-      {
-        path: 'parametres',
-        name: 'settings',
-        component: SettingsView,
-        meta: { title: 'Paramètres' }
       }
     ]
   },

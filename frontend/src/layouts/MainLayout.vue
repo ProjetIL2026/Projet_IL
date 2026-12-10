@@ -35,7 +35,7 @@
               
               <li><hr class="dropdown-divider"></li>
 
-              <li>
+              <li v-if="!auth.estInvite">
                 <router-link class="dropdown-item d-flex align-items-center gap-2" to="/profil">
                   <i class="bi bi-person"></i> Mon profil
                 </router-link>
@@ -48,11 +48,6 @@
               <li v-if="!auth.estInvite">
                 <router-link class="dropdown-item d-flex align-items-center gap-2" to="/compte/mes-salons">
                   <i class="bi bi-collection-play"></i> Mes salons
-                </router-link>
-              </li>
-              <li v-if="!auth.estInvite">
-                <router-link class="dropdown-item d-flex align-items-center gap-2" to="/compte/parametres">
-                  <i class="bi bi-gear"></i> Paramètres
                 </router-link>
               </li>
 
