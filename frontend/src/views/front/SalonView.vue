@@ -27,8 +27,9 @@
         <!-- lecteur -->
         <div ref="playerStageRef" class="room-stage mb-3 position-relative">
 
-          <div v-if="!joined" class="position-absolute top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center" style="z-index: 5; background: rgba(0, 0, 0, 0.85);">
-            <button @click="joinRoom" type="button" class="btn btn-primary px-4 py-2 fw-semibold">Rejoindre le salon</button>
+          <div v-if="!currentVideo.videoId" class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center text-center p-4" style="z-index: 4; background: rgba(15, 17, 21, 0.92);">
+            <i class="bi bi-play-btn text-muted fs-1 mb-2"></i>
+            <p class="text-muted small mb-0">Aucune vidéo en cours. Collez un lien YouTube ci-dessous pour lancer la lecture.</p>
           </div>
 
           <div class="yt-clean-viewport" @click="togglePlay">
@@ -98,9 +99,6 @@
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 pb-4 mb-4 border-bottom border-secondary border-opacity-25">
           <div>
             <h2 class="fw-bold text-white fs-5 mb-1">{{ currentVideo.title }}</h2>
-            <div class="text-muted small">
-              Lancée par <span class="text-white fw-medium">{{ currentVideo.addedBy }}</span>
-            </div>
           </div>
           <span class="badge bg-dark text-muted border border-secondary border-opacity-25 px-3 py-2">
             <i class="bi bi-people me-1"></i> {{ participantCount }} spectateurs
@@ -168,12 +166,24 @@
       </div>
 
     </div>
-    <GuestPseudoModal 
-      v-model="modalePseudoOuverte" 
-      titre="Choisissez votre pseudo"
-      :fermable="false"
-      @success="initialiserSalon"
-    />
+    <GuestPseudoModal v-model="modalePseudoOuverte" titre="Choisissez votre pseudo" :fermable="false" @success="initialiserSalon" />
+
+    <!-- Pop-up obligatoire pour rejoindre le salon -->
+    <div v-if="modaleRejoindreOuverte" class="modal fade show d-block" tabindex="-1" style="background-color: rgba(0, 0, 0, 0.75); backdrop-filter: blur(4px);">
+      <div class="modal-dialog modal-dialog-centered" style="max-width: 400px;">
+        <div class="modal-content clean-card border-secondary border-opacity-25 p-3 text-center">
+          <div class="modal-body">
+            <h5 class="fw-bold text-white fs-5 mb-2">{{ room.name }}</h5>
+            <p class="text-muted small mb-4">
+              Cliquez ci-dessous pour rejoindre le salon et activer la synchronisation vidéo.
+            </p>
+            <button type="button" class="btn btn-primary fw-semibold w-100 py-2" @click="joinRoom">
+              Rejoindre le salon
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -184,9 +194,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { getSocket, fermerSocket } from '@/services/socket'
 import { api } from '@/services/api'
 import { useAuthStore } from '@/stores/auth'
-
-const DEFAULT_VIDEO_ID = 'WOl5jjqBJYA'
-const DEFAULT_VIDEO_URL = `https://www.youtube.com/watch?v=${DEFAULT_VIDEO_ID}`
 
 const route = useRoute()
 const router = useRouter()
@@ -216,8 +223,7 @@ const duration = ref(0)
 // États synchronisation
 let socket = null
 let lastState = null
-let loadedVideoId = DEFAULT_VIDEO_ID
-let defaultRequested = false
+let loadedVideoId = null
 let currentRate = 1
 let clockOffset = 0
 let correctionTimer = null
@@ -230,9 +236,8 @@ const room = ref({
 })
 
 const currentVideo = ref({
-  videoId: DEFAULT_VIDEO_ID,
-  title: 'Squeezie - 24H POUR ÉCHAPPER AUX 6 ÉTOILES DE GTA VI',
-  addedBy: 'Squeezie'
+  videoId: null,
+  title: 'Aucune vidéo en cours',
 })
 
 // membres et chat : remplis par les événements du serveur
@@ -296,12 +301,6 @@ const applyState = (state) => {
   lastState = state
   participantCount.value = state.nbParticipants
   vitesse.value = state.vitesse || 1
-
-  if (joined.value && !state.videoId && !defaultRequested) {
-    defaultRequested = true
-    socket.emit('chargerVideo', DEFAULT_VIDEO_URL)
-    return
-  }
 
   if (!ytReady || !joined.value || !state.videoId) return
 
@@ -372,6 +371,7 @@ const enterRoom = async () => {
 }
 
 const joinRoom = () => {
+  modaleRejoindreOuverte.value = false
   joined.value = true
   enterRoom()
 }
@@ -413,7 +413,6 @@ const onVisibilityChange = () => {
 const initYouTubeAPI = () => {
   const createPlayer = () => {
     ytPlayer = new window.YT.Player('yt-custom-player', {
-      videoId: DEFAULT_VIDEO_ID,
       playerVars: { controls: 0, disablekb: 1, fs: 0, iv_load_policy: 3, modestbranding: 1, rel: 0, playsinline: 1 },
       events: {
         onReady: (event) => {
@@ -555,6 +554,7 @@ const quitterAvecMessage = (message) => {
 
 // un visiteur sans compte devient invité pour pouvoir se connecter au salon
 const modalePseudoOuverte = ref(false)
+const modaleRejoindreOuverte = ref(false)
 
 const initialiserSalon = async () => {
   try {
@@ -563,6 +563,7 @@ const initialiserSalon = async () => {
     connectSocket()
     startSync()
     document.addEventListener('visibilitychange', onVisibilityChange)
+    if (!joined.value) modaleRejoindreOuverte.value = true
   } catch (e) {
     urlError.value = e.status === 404 ? "Ce salon n'existe pas." : e.message
   }
