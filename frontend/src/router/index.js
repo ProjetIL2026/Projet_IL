@@ -93,6 +93,10 @@ const routes = [
     meta: { adminRequis: true },
     children: [
       {
+        path: '',
+        redirect: '/admin/utilisateurs'
+      },
+      {
         path: 'utilisateurs',
         name: 'admin-users',
         component: AdminUsersView,
