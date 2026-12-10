@@ -18,6 +18,7 @@ import LegalView from '../views/front/LegalView.vue'
 
 //views back
 import AdminUsersView from '../views/back/AdminUsersView.vue'
+import AdminUserEditView from '../views/back/AdminUserEditView.vue'
 import AdminRoomsView from '../views/back/AdminRoomsView.vue'
 
 const routes = [
@@ -96,6 +97,12 @@ const routes = [
         name: 'admin-users',
         component: AdminUsersView,
         meta: { title: 'Utilisateurs' }
+      },
+      {
+        path: 'utilisateurs/:id',
+        name: 'admin-user-edit',
+        component: AdminUserEditView,
+        meta: { title: 'Modifier un utilisateur' }
       },
       {
         path: 'salons',
