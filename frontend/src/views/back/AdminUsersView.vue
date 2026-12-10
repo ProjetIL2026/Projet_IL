@@ -38,7 +38,9 @@
               <td class="text-end pe-4">
                 <div class="d-inline-flex gap-2">
                   <button @click="toggleRole(user)" type="button" class="btn btn-secondary-custom btn-sm" :title="user.role === 'admin' ? 'Rétrograder en utilisateur' : 'Promouvoir administrateur'"><i class="bi bi-shield"></i></button>
+                  <router-link :to="`/admin/utilisateur/${user.id}`" class="btn btn-secondary-custom btn-sm" title="Modifier l'utilisateur"><i class="bi bi-pencil"></i></router-link>
                   <button @click="deleteUser(user.id)" type="button" class="btn btn-secondary-custom btn-sm text-danger" title="Supprimer le compte"><i class="bi bi-trash"></i></button>
+                  
                 </div>
               </td>
             </tr>
