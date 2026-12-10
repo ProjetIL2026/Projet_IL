@@ -25,7 +25,7 @@
       <div class="col-12 col-lg-8">
 
         <!-- lecteur -->
-        <div ref="playerStageRef" class="room-stage mb-3 position-relative">
+        <div ref="playerStageRef" class="room-stage mb-3 position-relative" :class="{ 'controls-hidden': !controlsVisible && isPlaying }" @mousemove="showControls" @click="showControls" @mouseleave="hideControls">
 
           <div v-if="!currentVideo.videoId" class="position-absolute top-0 start-0 w-100 h-100 d-flex flex-column align-items-center justify-content-center text-center p-4" style="z-index: 4; background: rgba(15, 17, 21, 0.92);">
             <i class="bi bi-play-btn text-muted fs-1 mb-2"></i>
@@ -215,6 +215,23 @@ let ytPlayer = null
 let ytReady = false
 let progressTimer = null
 const isPlaying = ref(false)
+const controlsVisible = ref(true)
+let controlsTimer = null
+
+const showControls = () => {
+  controlsVisible.value = true
+  clearTimeout(controlsTimer)
+  if (isPlaying.value) {
+    controlsTimer = setTimeout(() => {
+      controlsVisible.value = false
+    }, 2500)
+  }
+}
+
+const hideControls = () => {
+  clearTimeout(controlsTimer)
+  if (isPlaying.value) controlsVisible.value = false
+}
 const isMuted = ref(false)
 const volume = ref(80)
 const currentTime = ref(0)
